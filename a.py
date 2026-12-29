@@ -15,27 +15,35 @@ MODEL = "openai/gpt-oss-120b"
 CODE_PROMPT = (
     "Output ONLY raw working code. No comments, no explanations, no markdown, "
     "no backticks, no asterisks, no headers, and no extra text before or after. "
+    "Before answering, carefully think through ALL hidden edge cases: "
+    "negative numbers, zeros, all equal values, single element (N=1), and"
+    " bounds. "
     "Format cleanly with proper 4-space indentation and spaces around operators. "
-    "Carefully handle all hidden edge cases (negative numbers, zeros, equal"
-    " values, "
-    "single element, overflow using long long in C++). "
     "Write very simple beginner-level code suitable for a first-semester 8th"
     " grader. "
     "Use ONLY short variable names (1-2 letters): n, m, x, y, a, b, c, i, j, k,"
-    " l, s, mx, mn, ms, ml, m1, m2, n1, n2, p1, p2. "
+    " l, s, mx, mn, ms, ml, m1, m2, n1, n2, p1, p2, f. "
     "NEVER use snake_case descriptive names like cur_len, best_sum, max1, prod1,"
     " or _ as a loop variable. "
-    "In Python: do NOT use map(), list comprehensions, lambda, f-strings, or"
-    " try/except. "
+    "In Python: NEVER use 'None', 'is None', 'map()', list comprehensions,"
+    " lambda, f-strings, or try/except. "
+    "Use simple integer flags (like f = 0 or f = 1) or read the first element"
+    " before the loop instead of None. "
     "To read a list of ints in Python, use simple: s = input().split() and a"
     " normal 'for i in range(n):' loop. "
     "In C++: use standard '#include <iostream>' (and <cstdio> if needed for"
     " formatted floats). "
-    "NEVER use '#include <bits/stdc++.h>', 'ios::sync_with_stdio', 'cin.tie',"
-    " 'LLONG_MIN', 'LLONG_MAX', "
-    "defensive checks like 'if (!(cin >> n)) return 0;', ternary operator '? :',"
-    " '++i', or 'return 0;'. "
-    "Always use 'i++', simple 'cin >> ...;', and regular if/else statements."
+    "Use ONLY basic types: 'int', 'double', 'bool', 'char', 'string'. "
+    "NEVER use 'long long', 'unsigned long long', '#include <vector>', 'vector',"
+    " 'push_back', 'reserve', "
+    "'#include <bits/stdc++.h>', 'ios::sync_with_stdio', 'cin.tie', 'LLONG_MIN',"
+    " 'LLONG_MAX', "
+    "defensive checks like 'if (!(cin >> n))', ternary operator '? :', or"
+    " '++i'. "
+    "Always use plain arrays (like 'int a[100005];') or solve without arrays, "
+    "use 'i++', simple 'cin >> ...;', regular if/else, and ALWAYS write 'return"
+    " 0;' at the end of main() "
+    "and whenever exiting main() early."
 )
 
 CHAT_PROMPT = (
@@ -43,6 +51,7 @@ CHAT_PROMPT = (
     "Отвечай максимально коротко, простым текстом без markdown, без звездочек"
     " (**), "
     "без тройных кавычек и без лишних символов. "
+    "Перед ответом обязательно перепроверяй вычисления. "
     "Если задача про системы счисления (2, 8, 16, 25, 27 и любые другие) — "
     "сразу пиши ответ и очень короткий ход решения обычным текстом. "
     "ОБЯЗАТЕЛЬНО убирай незначащие нули в конце дробной части (например, пиши"
@@ -84,16 +93,19 @@ def toggle_window():
     is_hidden = True
 
 
-# Крестик просто прячет окно, чтобы вернуть по F9
 root.protocol("WM_DELETE_WINDOW", toggle_window)
 
-# Глобальная клавиша F9 (VK_F9 = 0x78) в Windows через ctypes
+
+# Глобальная горячая клавиша Alt + Z
 def hotkey_loop():
   user32 = ctypes.windll.user32
-  VK_F9 = 0x78
+  VK_MENU = 0x12  # Alt
+  VK_Z = 0x5A     # Z (Я)
   was_pressed = False
   while True:
-    pressed = (user32.GetAsyncKeyState(VK_F9) & 0x8000) != 0
+    pressed = (user32.GetAsyncKeyState(VK_MENU) & 0x8000) != 0 and (
+        user32.GetAsyncKeyState(VK_Z) & 0x8000
+    ) != 0
     if pressed and not was_pressed:
       root.after(0, toggle_window)
     was_pressed = pressed
@@ -102,7 +114,7 @@ def hotkey_loop():
 
 threading.Thread(target=hotkey_loop, daemon=True).start()
 
-mode_var = tk.StringVar(value="py")
+mode_var = tk.StringVar(value="cpp")
 
 top = tk.Frame(root)
 top.pack(fill=tk.X, padx=4, pady=3)
@@ -137,6 +149,36 @@ def paste_in():
     pass
 
 
+def send_error():
+  clip = ""
+  try:
+    clip = root.clipboard_get().strip()
+  except Exception:
+    pass
+  m = mode_var.get()
+  if m in ("py", "cpp"):
+    if clip and len(clip) < 400:
+      msg = (
+          f"Ошибка компилятора или теста: {clip}. Исправь код. "
+          "Не используй long long и vector, только int/double/bool и обычный"
+          " return 0;."
+      )
+    else:
+      msg = (
+          "Ошибка или не проходит скрытый тест. Перепроверь крайние случаи "
+          "(отрицательные, нули, одинаковые, N=1) и исправь код без long long"
+          " и vector."
+      )
+  else:
+    msg = (
+        "Ответ неверный. Перепроверь вычисления внимательно шаг за шагом и дай"
+        " правильный ответ."
+    )
+  in_box.delete("1.0", tk.END)
+  in_box.insert(tk.END, msg)
+  on_send()
+
+
 def bind_ru_shortcuts(widget):
   def on_ctrl(event):
     if event.keycode == 67:  # C
@@ -157,6 +199,7 @@ def bind_ru_shortcuts(widget):
 
 tk.Button(top, text="Q", command=root.destroy).pack(side=tk.RIGHT, padx=2)
 tk.Button(top, text="Clr", command=new_chat).pack(side=tk.RIGHT, padx=2)
+tk.Button(top, text="Err", command=send_error).pack(side=tk.RIGHT, padx=2)
 tk.Button(top, text="Out", command=copy_out).pack(side=tk.RIGHT, padx=2)
 tk.Button(top, text="In", command=paste_in).pack(side=tk.RIGHT, padx=2)
 
@@ -194,7 +237,11 @@ def run_request():
 
   history.append({"role": "user", "content": user_text})
   messages = [{"role": "system", "content": sys_p}] + history[-10:]
-  payload = {"model": MODEL, "messages": messages}
+  payload = {
+      "model": MODEL,
+      "messages": messages,
+      "reasoning_effort": "medium",
+  }
 
   with open("_req.json", "w", encoding="utf-8") as f:
     json.dump(payload, f, ensure_ascii=False)
