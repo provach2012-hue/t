@@ -1,8 +1,8 @@
 import json, urllib.request
 
 # Разбей ключ пополам, чтобы GitHub не забанил
-K1 = AQ.Ab8RN6LEc9UK15TIa
-K2 = 6Gv9RZFJ1s74OjmPvjyXew0JAZIYoI_Rw
+K1 = "AQ.Ab8RN6LEc9UK15TIa"
+K2 = "6Gv9RZFJ1s74OjmPvjyXew0JAZIYoI_Rw"
 API_KEY = K1 + K2
 
 MODEL = "gemini-4-hydrogen"
