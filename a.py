@@ -14,6 +14,9 @@ MODEL = "openai/gpt-oss-120b"
 CODE_PROMPT = (
     "Output ONLY raw working code. No comments, no explanations, no markdown, "
     "no backticks, no asterisks, no headers, and no extra text before or after. "
+    "Format the code cleanly with proper 4-space indentation, spaces around "
+    "operators (like =, +, -, ==, <, >), and clear line breaks so it is easy"
+    " to read. "
     "Carefully handle all hidden edge cases (negative numbers, zeros, equal"
     " values, "
     "minimum/maximum bounds, single element, no matching elements). "
@@ -24,6 +27,10 @@ CODE_PROMPT = (
     "NEVER use descriptive AI-style names like max_even, total_sum, result,"
     " count, or _ as a loop variable. "
     "Always write 'for i in range(...):' instead of 'for _ in range(...):'. "
+    "For C++, always include necessary headers (#include <iostream>, <iomanip>"
+    " if needed) "
+    "and write standard clean code with 'using namespace std;' so it compiles"
+    " cleanly. "
     "ALLOWED: basic variables, input/print, if/elif/else, for i in range(),"
     " while, "
     "break, continue, simple lists, basic math (+, -, *, /, //, %, ==, !=, <,"
@@ -57,11 +64,47 @@ def clean_text(text, is_code):
   return res
 
 
+THEMES = [
+    {
+        "name": "Python",
+        "title": "Python 3.11",
+        "bg": "#f0f0f0",
+        "fg": "#000000",
+        "box_bg": "#ffffff",
+        "box_fg": "#000000",
+        "btn_bg": "#e1e1e1",
+        "btn_fg": "#000000",
+        "font": ("Consolas", 10),
+    },
+    {
+        "name": "Калькулятор",
+        "title": "Калькулятор",
+        "bg": "#f3f3f3",
+        "fg": "#1a1a1a",
+        "box_bg": "#ffffff",
+        "box_fg": "#1a1a1a",
+        "btn_bg": "#e6e6e6",
+        "btn_fg": "#1a1a1a",
+        "font": ("Segoe UI", 10),
+    },
+    {
+        "name": "PyCharm",
+        "title": "main.py — Project",
+        "bg": "#3c3f41",
+        "fg": "#bbbbbb",
+        "box_bg": "#2b2b2b",
+        "box_fg": "#a9b7c6",
+        "btn_bg": "#4c5052",
+        "btn_fg": "#bbbbbb",
+        "font": ("Consolas", 10),
+    },
+]
+
+theme_idx = 0
 history = []
 
 root = tk.Tk()
-root.title("Python 3.11")
-root.geometry("460x360")
+root.geometry("480x380")
 root.minsize(320, 240)
 root.resizable(True, True)
 
@@ -70,14 +113,11 @@ mode_var = tk.StringVar(value="cpp")
 top = tk.Frame(root)
 top.pack(fill=tk.X, padx=4, pady=3)
 
-tk.Radiobutton(top, text="Py", variable=mode_var, value="py").pack(side=tk.LEFT)
-tk.Radiobutton(top, text="C++", variable=mode_var, value="cpp").pack(
-    side=tk.LEFT
-)
-tk.Radiobutton(top, text="C", variable=mode_var, value="c").pack(side=tk.LEFT)
-tk.Radiobutton(top, text="Txt", variable=mode_var, value="chat").pack(
-    side=tk.LEFT
-)
+r_py = tk.Radiobutton(top, text="Py", variable=mode_var, value="py")
+r_cpp = tk.Radiobutton(top, text="C++", variable=mode_var, value="cpp")
+r_txt = tk.Radiobutton(top, text="Txt", variable=mode_var, value="chat")
+for r in (r_py, r_cpp, r_txt):
+  r.pack(side=tk.LEFT)
 
 
 def new_chat():
@@ -101,17 +141,59 @@ def paste_in():
     pass
 
 
-tk.Button(top, text="Clr", command=new_chat).pack(side=tk.RIGHT, padx=2)
-tk.Button(top, text="Out", command=copy_out).pack(side=tk.RIGHT, padx=2)
-tk.Button(top, text="In", command=paste_in).pack(side=tk.RIGHT, padx=2)
+def apply_theme():
+  t = THEMES[theme_idx]
+  root.title(t["title"])
+  root.configure(bg=t["bg"])
+  top.configure(bg=t["bg"])
+  btn_frame.configure(bg=t["bg"])
+  for r in (r_py, r_cpp, r_txt):
+    r.configure(
+        bg=t["bg"],
+        fg=t["fg"],
+        selectcolor=t["box_bg"],
+        activebackground=t["bg"],
+        activeforeground=t["fg"],
+    )
+  for b in (b_clr, b_out, b_in, b_theme, b_run):
+    b.configure(
+        bg=t["btn_bg"],
+        fg=t["btn_fg"],
+        activebackground=t["bg"],
+        activeforeground=t["fg"],
+        relief=tk.FLAT,
+        padx=6,
+    )
+  for box in (in_box, out_box):
+    box.configure(
+        bg=t["box_bg"],
+        fg=t["box_fg"],
+        insertbackground=t["box_fg"],
+        font=t["font"],
+        relief=tk.FLAT,
+    )
 
-in_box = tk.Text(root, height=4, font=("Consolas", 10))
+
+def switch_theme():
+  global theme_idx
+  theme_idx = (theme_idx + 1) % len(THEMES)
+  apply_theme()
+
+
+b_clr = tk.Button(top, text="Clr", command=new_chat)
+b_out = tk.Button(top, text="Out", command=copy_out)
+b_in = tk.Button(top, text="In", command=paste_in)
+b_theme = tk.Button(top, text="Вид", command=switch_theme)
+for b in (b_clr, b_out, b_in, b_theme):
+  b.pack(side=tk.RIGHT, padx=2)
+
+in_box = tk.Text(root, height=4)
 in_box.pack(fill=tk.X, padx=4, pady=2)
 
 btn_frame = tk.Frame(root)
 btn_frame.pack(fill=tk.X, padx=4, pady=2)
 
-out_box = tk.Text(root, height=12, font=("Consolas", 10))
+out_box = tk.Text(root, height=13)
 out_box.pack(fill=tk.BOTH, expand=True, padx=4, pady=4)
 
 
@@ -124,16 +206,13 @@ def run_request():
   out_box.insert(tk.END, "...")
 
   m = mode_var.get()
-  is_code = m in ("py", "cpp", "c")
+  is_code = m in ("py", "cpp")
   if m == "py":
     sys_p = CODE_PROMPT
     user_text = f"Language: Python. Task: {p}"
   elif m == "cpp":
     sys_p = CODE_PROMPT
     user_text = f"Language: C++. Task: {p}"
-  elif m == "c":
-    sys_p = CODE_PROMPT
-    user_text = f"Language: C. Task: {p}"
   else:
     sys_p = CHAT_PROMPT
     user_text = p
@@ -190,7 +269,9 @@ def on_send(event=None):
   return "break"
 
 
-tk.Button(btn_frame, text="Run (Enter)", command=on_send).pack(fill=tk.X)
+b_run = tk.Button(btn_frame, text="Run (Enter)", command=on_send)
+b_run.pack(fill=tk.X)
 in_box.bind("<Return>", on_send)
 
+apply_theme()
 root.mainloop()
