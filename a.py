@@ -66,7 +66,6 @@ def clean_text(text, is_code):
 
 THEMES = [
     {
-        "name": "Python",
         "title": "Python 3.11",
         "bg": "#f0f0f0",
         "fg": "#000000",
@@ -77,7 +76,6 @@ THEMES = [
         "font": ("Consolas", 10),
     },
     {
-        "name": "Калькулятор",
         "title": "Калькулятор",
         "bg": "#f3f3f3",
         "fg": "#1a1a1a",
@@ -88,7 +86,6 @@ THEMES = [
         "font": ("Segoe UI", 10),
     },
     {
-        "name": "PyCharm",
         "title": "main.py — Project",
         "bg": "#3c3f41",
         "fg": "#bbbbbb",
@@ -141,6 +138,24 @@ def paste_in():
     pass
 
 
+def bind_ru_shortcuts(widget):
+  def on_ctrl(event):
+    if event.keycode == 67:  # C
+      widget.event_generate("<<Copy>>")
+      return "break"
+    elif event.keycode == 86:  # V
+      widget.event_generate("<<Paste>>")
+      return "break"
+    elif event.keycode == 88:  # X
+      widget.event_generate("<<Cut>>")
+      return "break"
+    elif event.keycode == 65:  # A
+      widget.tag_add("sel", "1.0", "end")
+      return "break"
+
+  widget.bind("<Control-KeyPress>", on_ctrl)
+
+
 def apply_theme():
   t = THEMES[theme_idx]
   root.title(t["title"])
@@ -187,14 +202,16 @@ b_theme = tk.Button(top, text="Вид", command=switch_theme)
 for b in (b_clr, b_out, b_in, b_theme):
   b.pack(side=tk.RIGHT, padx=2)
 
-in_box = tk.Text(root, height=4)
+in_box = tk.Text(root, height=4, undo=True)
 in_box.pack(fill=tk.X, padx=4, pady=2)
+bind_ru_shortcuts(in_box)
 
 btn_frame = tk.Frame(root)
 btn_frame.pack(fill=tk.X, padx=4, pady=2)
 
-out_box = tk.Text(root, height=13)
+out_box = tk.Text(root, height=13, undo=True)
 out_box.pack(fill=tk.BOTH, expand=True, padx=4, pady=4)
+bind_ru_shortcuts(out_box)
 
 
 def run_request():
@@ -225,6 +242,8 @@ def run_request():
     json.dump(payload, f, ensure_ascii=False)
 
   try:
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     out = subprocess.check_output(
         [
             "curl",
@@ -240,6 +259,7 @@ def run_request():
             "@_req.json",
         ],
         timeout=60,
+        startupinfo=si,
     )
     raw = out.decode("utf-8", errors="ignore").strip()
     if not raw:
@@ -261,7 +281,9 @@ def run_request():
     if os.path.exists("_req.json"):
       os.remove("_req.json")
 
-  root.after(0, lambda: (out_box.delete("1.0", tk.END), out_box.insert(tk.END, result)))
+  root.after(
+      0, lambda: (out_box.delete("1.0", tk.END), out_box.insert(tk.END, result))
+  )
 
 
 def on_send(event=None):
