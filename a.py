@@ -9,7 +9,7 @@ K1 = "gsk_bUqBlG55EMx84fzErxaqWGdy"
 K2 = "b3FYp4U6jlOY59BHSYulgfbL0g4H"
 API_KEY = K1 + K2
 
-URL = "https://4a5b003903e718.app.lhr.life/"
+URL = "https://1fd9c075a379d769-151-243-18-141.serveousercontent.com/"
 MODEL = "openai/gpt-oss-120b"
 
 CODE_PROMPT = (
