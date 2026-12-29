@@ -8,7 +8,7 @@ K1 = "gsk_bUqBlG55EMx84fzErxaqWGdy"
 K2 = "b3FYp4U6jlOY59BHSYulgfbL0g4H"
 API_KEY = K1 + K2
 
-URL = "[https://api.groq.com/openai/v1/chat/completions](https://api.groq.com/openai/v1/chat/completions)"
+URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
 
 CODE_PROMPT = (
@@ -60,20 +60,22 @@ def clean_text(text, is_code):
 history = []
 
 root = tk.Tk()
-root.title("calc")
-root.geometry("420x320")
-root.attributes("-topmost", True)
+root.title("Python 3.11")
+root.geometry("460x360")
+root.minsize(320, 240)
+root.resizable(True, True)
 
-mode_var = tk.StringVar(value="py")
+mode_var = tk.StringVar(value="cpp")
 
 top = tk.Frame(root)
-top.pack(fill=tk.X, padx=4, pady=2)
+top.pack(fill=tk.X, padx=4, pady=3)
 
 tk.Radiobutton(top, text="Py", variable=mode_var, value="py").pack(side=tk.LEFT)
 tk.Radiobutton(top, text="C++", variable=mode_var, value="cpp").pack(
     side=tk.LEFT
 )
-tk.Radiobutton(top, text="Чат", variable=mode_var, value="chat").pack(
+tk.Radiobutton(top, text="C", variable=mode_var, value="c").pack(side=tk.LEFT)
+tk.Radiobutton(top, text="Txt", variable=mode_var, value="chat").pack(
     side=tk.LEFT
 )
 
@@ -82,7 +84,7 @@ def new_chat():
   global history
   history = []
   out_box.delete("1.0", tk.END)
-  out_box.insert(tk.END, "ok: новый чат")
+  out_box.insert(tk.END, ">>> ")
 
 
 def copy_out():
@@ -99,18 +101,18 @@ def paste_in():
     pass
 
 
-tk.Button(top, text="Новый", command=new_chat).pack(side=tk.RIGHT, padx=2)
-tk.Button(top, text="Копир", command=copy_out).pack(side=tk.RIGHT, padx=2)
-tk.Button(top, text="Встав", command=paste_in).pack(side=tk.RIGHT, padx=2)
+tk.Button(top, text="Clr", command=new_chat).pack(side=tk.RIGHT, padx=2)
+tk.Button(top, text="Out", command=copy_out).pack(side=tk.RIGHT, padx=2)
+tk.Button(top, text="In", command=paste_in).pack(side=tk.RIGHT, padx=2)
 
-in_box = tk.Text(root, height=4, font=("Consolas", 9))
+in_box = tk.Text(root, height=4, font=("Consolas", 10))
 in_box.pack(fill=tk.X, padx=4, pady=2)
 
 btn_frame = tk.Frame(root)
 btn_frame.pack(fill=tk.X, padx=4, pady=2)
 
-out_box = tk.Text(root, height=11, font=("Consolas", 9))
-out_box.pack(fill=tk.BOTH, expand=True, padx=4, pady=2)
+out_box = tk.Text(root, height=12, font=("Consolas", 10))
+out_box.pack(fill=tk.BOTH, expand=True, padx=4, pady=4)
 
 
 def run_request():
@@ -122,13 +124,16 @@ def run_request():
   out_box.insert(tk.END, "...")
 
   m = mode_var.get()
-  is_code = m in ("py", "cpp")
+  is_code = m in ("py", "cpp", "c")
   if m == "py":
     sys_p = CODE_PROMPT
     user_text = f"Language: Python. Task: {p}"
   elif m == "cpp":
     sys_p = CODE_PROMPT
     user_text = f"Language: C++. Task: {p}"
+  elif m == "c":
+    sys_p = CODE_PROMPT
+    user_text = f"Language: C. Task: {p}"
   else:
     sys_p = CHAT_PROMPT
     user_text = p
@@ -159,12 +164,12 @@ def run_request():
     )
     raw = out.decode("utf-8", errors="ignore").strip()
     if not raw:
-      result = "err: пустой ответ"
+      result = "err: empty"
       history.pop()
     else:
       res = json.loads(raw)
       if "error" in res:
-        result = f"api err: {res['error']}"
+        result = f"err: {res['error']}"
         history.pop()
       else:
         txt = res["choices"][0]["message"]["content"].strip()
@@ -185,7 +190,7 @@ def on_send(event=None):
   return "break"
 
 
-tk.Button(btn_frame, text="Отправить (Enter)", command=on_send).pack(fill=tk.X)
+tk.Button(btn_frame, text="Run (Enter)", command=on_send).pack(fill=tk.X)
 in_box.bind("<Return>", on_send)
 
 root.mainloop()
