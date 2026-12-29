@@ -32,6 +32,8 @@ CODE_PROMPT = (
     "Use simple integer flags (like f = 0 or f = 1) or read the first element"
     " before the loop instead of None. "
     "To read a list of ints in Python, use simple: s = input().split() and a"
+    "To read several numbers on one line in Python, ALWAYS use one line like 'a, b, c = map(int, input().split())' "
+    "(or 's = input().split()' and convert them), instead of separate 'input()' calls for each variable. "
     " normal 'for i in range(n):' loop. "
     "In C++: ALWAYS start every program with:\n"
     "#include <iostream>\n"
@@ -49,6 +51,9 @@ CODE_PROMPT = (
     " '++i'. "
     "Always use plain arrays (like 'int a[100005];') or solve without arrays, "
     "use 'i++', simple 'cin >> ...;', regular if/else, and ALWAYS write 'return"
+    "In C++: declare variables of the same type on ONE line (e.g. 'double s, v1, v2;') "
+    "and read them in ONE 'cin' statement (e.g. 'cin >> s >> v1 >> v2;'). "
+    "NEVER write separate declarations or separate 'cin >>' lines for each variable. "
     " 0;' at the end of main() "
     "and whenever exiting main() early."
 )
