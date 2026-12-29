@@ -10,19 +10,28 @@ URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
 
 CODE_PROMPT = (
-    "Ты пишешь код для школьной контрольной за 8 класс. "
-    "Выводи ТОЛЬКО чистый рабочий код: без пояснений, без комментариев, "
-    "без тройных кавычек и без лишних символов. "
-    "Пиши максимально просто, как школьник: обычные переменные, "
-    "for ... in range(), while, if/else, break, простые списки и сортировка. "
-    "НЕ используй list comprehensions, lambda, классы, map/filter."
+    "Output ONLY raw working code. No comments, no explanations, no markdown "
+    "backticks, and no extra text before or after the code. "
+    "Write very simple beginner-level code suitable for a first-semester 8th grader. "
+    "ALLOWED: basic variables, input/print, if/elif/else, for i in range(), while, "
+    "break, continue, simple lists, basic math (+, -, *, /, //, %, ==, !=, <, >). "
+    "FORBIDDEN: list comprehensions, lambda, classes, custom functions (unless asked), "
+    "map/filter, try/except, f-strings, advanced standard library modules, comments."
 )
 
 CHAT_PROMPT = (
-    "Ты помощник на контрольной по информатике за 8 класс. "
-    "Отвечай коротко и по делу. Если нужно сложить или перевести "
-    "двоичные числа — сразу пиши ответ и краткий ход решения."
+    "Ты помощник по информатике за 8 класс. "
+    "Отвечай максимально коротко, понятно и по делу, без лишней воды."
 )
+
+def clean_code(text):
+    ticks = chr(96) * 3
+    lines = text.splitlines()
+    if lines and lines[0].strip().startswith(ticks):
+        lines = lines[1:]
+    if lines and lines[-1].strip().startswith(ticks):
+        lines = lines[:-1]
+    return "\n".join(lines).strip()
 
 while True:
     p = input("> ").strip()
@@ -34,10 +43,10 @@ while True:
     pl = p.lower()
     if pl.startswith("py "):
         ext, sys_p = "py", CODE_PROMPT
-        user_text = f"Язык: Python. Задача: {p[3:]}"
+        user_text = f"Language: Python. Task: {p[3:]}"
     elif pl.startswith("cpp "):
         ext, sys_p = "cpp", CODE_PROMPT
-        user_text = f"Язык: C++. Задача: {p[4:]}"
+        user_text = f"Language: C++. Task: {p[4:]}"
     else:
         ext, sys_p = None, CHAT_PROMPT
         user_text = p
@@ -72,7 +81,7 @@ while True:
         )
         raw = out.decode("utf-8", errors="ignore").strip()
         if not raw:
-            print("err: пустой ответ (проверь VPN/сеть)")
+            print("err: пустой ответ")
             continue
         res = json.loads(raw)
         if "error" in res:
@@ -81,12 +90,7 @@ while True:
         txt = res["choices"][0]["message"]["content"].strip()
 
         if ext:
-            ticks = chr(96) * 3
-            if txt.startswith(ticks):
-                lines = txt.splitlines()
-                txt = "\n".join(
-                    lines[1:-1] if lines[-1].startswith(ticks) else lines[1:]
-                )
+            txt = clean_code(txt)
             filename = f"res.{ext}"
             with open(filename, "w", encoding="utf-8") as f:
                 f.write(txt)
