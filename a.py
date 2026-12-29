@@ -1,3 +1,4 @@
+import ctypes
 import json
 import os
 import subprocess
@@ -14,31 +15,27 @@ MODEL = "openai/gpt-oss-120b"
 CODE_PROMPT = (
     "Output ONLY raw working code. No comments, no explanations, no markdown, "
     "no backticks, no asterisks, no headers, and no extra text before or after. "
-    "Format the code cleanly with proper 4-space indentation, spaces around "
-    "operators (like =, +, -, ==, <, >), and clear line breaks so it is easy"
-    " to read. "
+    "Format cleanly with proper 4-space indentation and spaces around operators. "
     "Carefully handle all hidden edge cases (negative numbers, zeros, equal"
     " values, "
-    "minimum/maximum bounds, single element, no matching elements). "
+    "single element, overflow using long long in C++). "
     "Write very simple beginner-level code suitable for a first-semester 8th"
     " grader. "
-    "Use short single-letter or very short variable names like n, m, x, a, b, c,"
-    " i, j, s, k, mx, mn. "
-    "NEVER use descriptive AI-style names like max_even, total_sum, result,"
-    " count, or _ as a loop variable. "
-    "Always write 'for i in range(...):' instead of 'for _ in range(...):'. "
-    "For C++, always include necessary headers (#include <iostream>, <iomanip>"
-    " if needed) "
-    "and write standard clean code with 'using namespace std;' so it compiles"
-    " cleanly. "
-    "ALLOWED: basic variables, input/print, if/elif/else, for i in range(),"
-    " while, "
-    "break, continue, simple lists, basic math (+, -, *, /, //, %, ==, !=, <,"
-    " >). "
-    "FORBIDDEN: list comprehensions, lambda, classes, custom functions (unless"
-    " asked), "
-    "map/filter, try/except, f-strings, advanced standard library modules,"
-    " comments."
+    "Use ONLY short variable names (1-2 letters): n, m, x, y, a, b, c, i, j, k,"
+    " l, s, mx, mn, ms, ml, m1, m2, n1, n2, p1, p2. "
+    "NEVER use snake_case descriptive names like cur_len, best_sum, max1, prod1,"
+    " or _ as a loop variable. "
+    "In Python: do NOT use map(), list comprehensions, lambda, f-strings, or"
+    " try/except. "
+    "To read a list of ints in Python, use simple: s = input().split() and a"
+    " normal 'for i in range(n):' loop. "
+    "In C++: use standard '#include <iostream>' (and <cstdio> if needed for"
+    " formatted floats). "
+    "NEVER use '#include <bits/stdc++.h>', 'ios::sync_with_stdio', 'cin.tie',"
+    " 'LLONG_MIN', 'LLONG_MAX', "
+    "defensive checks like 'if (!(cin >> n)) return 0;', ternary operator '? :',"
+    " '++i', or 'return 0;'. "
+    "Always use 'i++', simple 'cin >> ...;', and regular if/else statements."
 )
 
 CHAT_PROMPT = (
@@ -46,8 +43,10 @@ CHAT_PROMPT = (
     "Отвечай максимально коротко, простым текстом без markdown, без звездочек"
     " (**), "
     "без тройных кавычек и без лишних символов. "
-    "Если задача про системы счисления (2, 8, 16, 25 и любые другие) — "
-    "сразу пиши ответ и очень короткий ход решения обычным текстом."
+    "Если задача про системы счисления (2, 8, 16, 25, 27 и любые другие) — "
+    "сразу пиши ответ и очень короткий ход решения обычным текстом. "
+    "ОБЯЗАТЕЛЬНО убирай незначащие нули в конце дробной части (например, пиши"
+    " 1011,0001 вместо 1011,00010)."
 )
 
 
@@ -64,57 +63,57 @@ def clean_text(text, is_code):
   return res
 
 
-THEMES = [
-    {
-        "title": "Python 3.11",
-        "bg": "#f0f0f0",
-        "fg": "#000000",
-        "box_bg": "#ffffff",
-        "box_fg": "#000000",
-        "btn_bg": "#e1e1e1",
-        "btn_fg": "#000000",
-        "font": ("Consolas", 10),
-    },
-    {
-        "title": "Калькулятор",
-        "bg": "#f3f3f3",
-        "fg": "#1a1a1a",
-        "box_bg": "#ffffff",
-        "box_fg": "#1a1a1a",
-        "btn_bg": "#e6e6e6",
-        "btn_fg": "#1a1a1a",
-        "font": ("Segoe UI", 10),
-    },
-    {
-        "title": "main.py — Project",
-        "bg": "#3c3f41",
-        "fg": "#bbbbbb",
-        "box_bg": "#2b2b2b",
-        "box_fg": "#a9b7c6",
-        "btn_bg": "#4c5052",
-        "btn_fg": "#bbbbbb",
-        "font": ("Consolas", 10),
-    },
-]
-
-theme_idx = 0
 history = []
+is_hidden = False
 
 root = tk.Tk()
+root.title("Python 3.11")
 root.geometry("480x380")
 root.minsize(320, 240)
 root.resizable(True, True)
 
-mode_var = tk.StringVar(value="cpp")
+
+def toggle_window():
+  global is_hidden
+  if is_hidden:
+    root.deiconify()
+    root.lift()
+    is_hidden = False
+  else:
+    root.withdraw()
+    is_hidden = True
+
+
+# Крестик просто прячет окно, чтобы вернуть по F9
+root.protocol("WM_DELETE_WINDOW", toggle_window)
+
+# Глобальная клавиша F9 (VK_F9 = 0x78) в Windows через ctypes
+def hotkey_loop():
+  user32 = ctypes.windll.user32
+  VK_F9 = 0x78
+  was_pressed = False
+  while True:
+    pressed = (user32.GetAsyncKeyState(VK_F9) & 0x8000) != 0
+    if pressed and not was_pressed:
+      root.after(0, toggle_window)
+    was_pressed = pressed
+    threading.Event().wait(0.05)
+
+
+threading.Thread(target=hotkey_loop, daemon=True).start()
+
+mode_var = tk.StringVar(value="py")
 
 top = tk.Frame(root)
 top.pack(fill=tk.X, padx=4, pady=3)
 
-r_py = tk.Radiobutton(top, text="Py", variable=mode_var, value="py")
-r_cpp = tk.Radiobutton(top, text="C++", variable=mode_var, value="cpp")
-r_txt = tk.Radiobutton(top, text="Txt", variable=mode_var, value="chat")
-for r in (r_py, r_cpp, r_txt):
-  r.pack(side=tk.LEFT)
+tk.Radiobutton(top, text="Py", variable=mode_var, value="py").pack(side=tk.LEFT)
+tk.Radiobutton(top, text="C++", variable=mode_var, value="cpp").pack(
+    side=tk.LEFT
+)
+tk.Radiobutton(top, text="Txt", variable=mode_var, value="chat").pack(
+    side=tk.LEFT
+)
 
 
 def new_chat():
@@ -156,60 +155,19 @@ def bind_ru_shortcuts(widget):
   widget.bind("<Control-KeyPress>", on_ctrl)
 
 
-def apply_theme():
-  t = THEMES[theme_idx]
-  root.title(t["title"])
-  root.configure(bg=t["bg"])
-  top.configure(bg=t["bg"])
-  btn_frame.configure(bg=t["bg"])
-  for r in (r_py, r_cpp, r_txt):
-    r.configure(
-        bg=t["bg"],
-        fg=t["fg"],
-        selectcolor=t["box_bg"],
-        activebackground=t["bg"],
-        activeforeground=t["fg"],
-    )
-  for b in (b_clr, b_out, b_in, b_theme, b_run):
-    b.configure(
-        bg=t["btn_bg"],
-        fg=t["btn_fg"],
-        activebackground=t["bg"],
-        activeforeground=t["fg"],
-        relief=tk.FLAT,
-        padx=6,
-    )
-  for box in (in_box, out_box):
-    box.configure(
-        bg=t["box_bg"],
-        fg=t["box_fg"],
-        insertbackground=t["box_fg"],
-        font=t["font"],
-        relief=tk.FLAT,
-    )
+tk.Button(top, text="Q", command=root.destroy).pack(side=tk.RIGHT, padx=2)
+tk.Button(top, text="Clr", command=new_chat).pack(side=tk.RIGHT, padx=2)
+tk.Button(top, text="Out", command=copy_out).pack(side=tk.RIGHT, padx=2)
+tk.Button(top, text="In", command=paste_in).pack(side=tk.RIGHT, padx=2)
 
-
-def switch_theme():
-  global theme_idx
-  theme_idx = (theme_idx + 1) % len(THEMES)
-  apply_theme()
-
-
-b_clr = tk.Button(top, text="Clr", command=new_chat)
-b_out = tk.Button(top, text="Out", command=copy_out)
-b_in = tk.Button(top, text="In", command=paste_in)
-b_theme = tk.Button(top, text="Вид", command=switch_theme)
-for b in (b_clr, b_out, b_in, b_theme):
-  b.pack(side=tk.RIGHT, padx=2)
-
-in_box = tk.Text(root, height=4, undo=True)
+in_box = tk.Text(root, height=4, font=("Consolas", 10), undo=True)
 in_box.pack(fill=tk.X, padx=4, pady=2)
 bind_ru_shortcuts(in_box)
 
 btn_frame = tk.Frame(root)
 btn_frame.pack(fill=tk.X, padx=4, pady=2)
 
-out_box = tk.Text(root, height=13, undo=True)
+out_box = tk.Text(root, height=13, font=("Consolas", 10), undo=True)
 out_box.pack(fill=tk.BOTH, expand=True, padx=4, pady=4)
 bind_ru_shortcuts(out_box)
 
@@ -291,9 +249,7 @@ def on_send(event=None):
   return "break"
 
 
-b_run = tk.Button(btn_frame, text="Run (Enter)", command=on_send)
-b_run.pack(fill=tk.X)
+tk.Button(btn_frame, text="Run (Enter)", command=on_send).pack(fill=tk.X)
 in_box.bind("<Return>", on_send)
 
-apply_theme()
 root.mainloop()
