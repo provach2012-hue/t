@@ -16,60 +16,48 @@ CODE_PROMPT = (
     "Output ONLY raw working code. No comments, no explanations, no markdown, "
     "no backticks, no asterisks, no headers, and no extra text before or after. "
     "Before answering, carefully think through ALL hidden edge cases: "
-    "negative numbers, zeros, all equal values, single element (N=1), and"
-    " bounds. "
+    "negative numbers, zeros, all equal values, single element (N=1), and bounds. "
     "Format cleanly with proper 4-space indentation and spaces around operators. "
-    "Write very simple beginner-level code suitable for a first-semester 8th"
-    " grader. "
-    "Use ONLY short variable names (1-2 letters): n, m, x, y, a, b, c, i, j, k,"
-    " l, s, mx, mn, ms, ml, m1, m2, n1, n2, p1, p2, f. "
-    "NEVER use snake_case descriptive names like cur_len, best_sum, max1, prod1,"
-    " or _ as a loop variable. "
-    "In Python: NEVER use 'None', 'is None', 'map()', list comprehensions,"
-    " lambda, f-strings, or try/except. "
-    "Use simple integer flags (like f = 0 or f = 1) or read the first element"
-    " before the loop instead of None. "
-    "To read a list of ints in Python, use simple: s = input().split() and a"
-    " normal 'for i in range(n):' loop. "
-    "In C++: use standard '#include <iostream>' (and <cstdio> if needed for"
-    " formatted floats). "
+    "Write very simple beginner-level code suitable for a first-semester 8th grader. "
+    "Use natural, simple variable names that a student would use: n, m, x, y, a, b, c, i, j, k, "
+    "s, f, count, sum, min_val, max_val (or mx, mn only when needed to avoid shadowing built-ins like min/max in Python). "
+    "Avoid overly long AI-style names like current_subarray_length or best_result_sum. "
+    "In Python: NEVER use 'None', 'is None', 'map()', list comprehensions, lambda, f-strings, or try/except. "
+    "Use simple integer flags (like f = 0 or f = 1) or read the first element before the loop instead of None. "
+    "To read a list of ints in Python, use simple: s = input().split() and a normal 'for i in range(n):' loop. "
+    "In C++: use standard '#include <iostream>' (and <cstdio> if needed for formatted floats). "
     "Use ONLY basic types: 'int', 'double', 'bool', 'char', 'string'. "
-    "NEVER use 'long long', 'unsigned long long', '#include <vector>', 'vector',"
-    " 'push_back', 'reserve', "
-    "'#include <bits/stdc++.h>', 'ios::sync_with_stdio', 'cin.tie', 'LLONG_MIN',"
-    " 'LLONG_MAX', "
-    "defensive checks like 'if (!(cin >> n))', ternary operator '? :', or"
-    " '++i'. "
+    "ALWAYS write words 'and' and 'or' instead of '&&' and '||'. "
+    "NEVER use '&&', '||', 'long long', 'unsigned long long', '#include <vector>', 'vector', 'push_back', 'reserve', "
+    "'#include <bits/stdc++.h>', 'ios::sync_with_stdio', 'cin.tie', 'LLONG_MIN', 'LLONG_MAX', "
+    "defensive checks like 'if (!(cin >> n))', ternary operator '? :', or '++i'. "
     "Always use plain arrays (like 'int a[100005];') or solve without arrays, "
-    "use 'i++', simple 'cin >> ...;', regular if/else, and ALWAYS write 'return"
-    " 0;' at the end of main() "
+    "use 'i++', simple 'cin >> ...;', regular if/else, and ALWAYS write 'return 0;' at the end of main() "
     "and whenever exiting main() early."
 )
 
 CHAT_PROMPT = (
     "Ты помощник по информатике за 8 класс. "
-    "Отвечай максимально коротко, простым текстом без markdown, без звездочек"
-    " (**), "
+    "Отвечай максимально коротко, простым текстом без markdown, без звездочек (**), "
     "без тройных кавычек и без лишних символов. "
     "Перед ответом обязательно перепроверяй вычисления. "
     "Если задача про системы счисления (2, 8, 16, 25, 27 и любые другие) — "
     "сразу пиши ответ и очень короткий ход решения обычным текстом. "
-    "ОБЯЗАТЕЛЬНО убирай незначащие нули в конце дробной части (например, пиши"
-    " 1011,0001 вместо 1011,00010)."
+    "ОБЯЗАТЕЛЬНО убирай незначащие нули в конце дробной части (например, пиши 1011,0001 вместо 1011,00010)."
 )
 
 
 def clean_text(text, is_code):
-  ticks = chr(96) * 3
-  lines = text.splitlines()
-  if lines and lines[0].strip().startswith(ticks):
-    lines = lines[1:]
-  if lines and lines[-1].strip().startswith(ticks):
-    lines = lines[:-1]
-  res = "\n".join(lines).strip()
-  if not is_code:
-    res = res.replace("**", "").replace("`", "")
-  return res
+    ticks = chr(96) * 3
+    lines = text.splitlines()
+    if lines and lines[0].strip().startswith(ticks):
+        lines = lines[1:]
+    if lines and lines[-1].strip().startswith(ticks):
+        lines = lines[:-1]
+    res = "\n".join(lines).strip()
+    if not is_code:
+        res = res.replace("**", "").replace("`", "")
+    return res
 
 
 history = []
@@ -83,33 +71,32 @@ root.resizable(True, True)
 
 
 def toggle_window():
-  global is_hidden
-  if is_hidden:
-    root.deiconify()
-    root.lift()
-    is_hidden = False
-  else:
-    root.withdraw()
-    is_hidden = True
+    global is_hidden
+    if is_hidden:
+        root.deiconify()
+        root.lift()
+        is_hidden = False
+    else:
+        root.withdraw()
+        is_hidden = True
 
 
 root.protocol("WM_DELETE_WINDOW", toggle_window)
 
 
-# Глобальная горячая клавиша Alt + Z
 def hotkey_loop():
-  user32 = ctypes.windll.user32
-  VK_MENU = 0x12  # Alt
-  VK_Z = 0x5A     # Z (Я)
-  was_pressed = False
-  while True:
-    pressed = (user32.GetAsyncKeyState(VK_MENU) & 0x8000) != 0 and (
-        user32.GetAsyncKeyState(VK_Z) & 0x8000
-    ) != 0
-    if pressed and not was_pressed:
-      root.after(0, toggle_window)
-    was_pressed = pressed
-    threading.Event().wait(0.05)
+    user32 = ctypes.windll.user32
+    VK_MENU = 0x12  # Alt
+    VK_Z = 0x5A     # Z (Я)
+    was_pressed = False
+    while True:
+        pressed = (user32.GetAsyncKeyState(VK_MENU) & 0x8000) != 0 and (
+            user32.GetAsyncKeyState(VK_Z) & 0x8000
+        ) != 0
+        if pressed and not was_pressed:
+            root.after(0, toggle_window)
+        was_pressed = pressed
+        threading.Event().wait(0.05)
 
 
 threading.Thread(target=hotkey_loop, daemon=True).start()
@@ -119,82 +106,70 @@ mode_var = tk.StringVar(value="cpp")
 top = tk.Frame(root)
 top.pack(fill=tk.X, padx=4, pady=3)
 
-tk.Radiobutton(top, text="Py", variable=mode_var, value="py").pack(side=tk.LEFT)
-tk.Radiobutton(top, text="C++", variable=mode_var, value="cpp").pack(
-    side=tk.LEFT
-)
-tk.Radiobutton(top, text="Txt", variable=mode_var, value="chat").pack(
-    side=tk.LEFT
-)
-
 
 def new_chat():
-  global history
-  history = []
-  out_box.delete("1.0", tk.END)
-  out_box.insert(tk.END, ">>> ")
+    global history
+    history = []
+    out_box.delete("1.0", tk.END)
+    out_box.insert(tk.END, ">>> ")
+
+
+tk.Radiobutton(top, text="Py", variable=mode_var, value="py", command=new_chat).pack(side=tk.LEFT)
+tk.Radiobutton(top, text="C++", variable=mode_var, value="cpp", command=new_chat).pack(side=tk.LEFT)
+tk.Radiobutton(top, text="Txt", variable=mode_var, value="chat", command=new_chat).pack(side=tk.LEFT)
 
 
 def copy_out():
-  text = out_box.get("1.0", tk.END).strip()
-  root.clipboard_clear()
-  root.clipboard_append(text)
+    text = out_box.get("1.0", tk.END).strip()
+    root.clipboard_clear()
+    root.clipboard_append(text)
 
 
 def paste_in():
-  try:
-    text = root.clipboard_get()
-    in_box.insert(tk.END, text)
-  except Exception:
-    pass
+    try:
+        text = root.clipboard_get()
+        in_box.insert(tk.END, text)
+    except Exception:
+        pass
 
 
 def send_error():
-  clip = ""
-  try:
-    clip = root.clipboard_get().strip()
-  except Exception:
-    pass
-  m = mode_var.get()
-  if m in ("py", "cpp"):
-    if clip and len(clip) < 400:
-      msg = (
-          f"Ошибка компилятора или теста: {clip}. Исправь код. "
-          "Не используй long long и vector, только int/double/bool и обычный"
-          " return 0;."
-      )
+    m = mode_var.get()
+    cur = in_box.get("1.0", tk.END).strip()
+    if m in ("py", "cpp"):
+        if cur:
+            msg = (
+                f"Ошибка компилятора или теста: {cur}. Исправь код. "
+                "Используй and/or вместо &&/||, без long long и vector, только int/double/bool и обычный return 0;."
+            )
+        else:
+            msg = (
+                "Ошибка или не проходит скрытый тест. Перепроверь крайние случаи "
+                "(отрицательные, нули, одинаковые, N=1) и исправь код: and/or вместо &&/||, без long long и vector."
+            )
     else:
-      msg = (
-          "Ошибка или не проходит скрытый тест. Перепроверь крайние случаи "
-          "(отрицательные, нули, одинаковые, N=1) и исправь код без long long"
-          " и vector."
-      )
-  else:
-    msg = (
-        "Ответ неверный. Перепроверь вычисления внимательно шаг за шагом и дай"
-        " правильный ответ."
-    )
-  in_box.delete("1.0", tk.END)
-  in_box.insert(tk.END, msg)
-  on_send()
+        msg = "Ответ неверный. Перепроверь вычисления внимательно шаг за шагом и дай правильный ответ."
+    in_box.delete("1.0", tk.END)
+    in_box.insert(tk.END, msg)
+    on_send()
 
 
 def bind_ru_shortcuts(widget):
-  def on_ctrl(event):
-    if event.keycode == 67:  # C
-      widget.event_generate("<<Copy>>")
-      return "break"
-    elif event.keycode == 86:  # V
-      widget.event_generate("<<Paste>>")
-      return "break"
-    elif event.keycode == 88:  # X
-      widget.event_generate("<<Cut>>")
-      return "break"
-    elif event.keycode == 65:  # A
-      widget.tag_add("sel", "1.0", "end")
-      return "break"
+    def on_ctrl(event):
+        if event.keycode == 67:  # C
+            widget.event_generate("<<Copy>>")
+            return "break"
+        elif event.keycode == 86:  # V
+            widget.event_generate("<<Paste>>")
+            return "break"
+        elif event.keycode == 88:  # X
+            widget.event_generate("<<Cut>>")
+            return "break"
+        elif event.keycode == 65:  # A
+            widget.tag_add("sel", "1.0", "end")
+            return "break"
 
-  widget.bind("<Control-KeyPress>", on_ctrl)
+    widget.bind("<Control-KeyPress>", on_ctrl)
 
 
 tk.Button(top, text="Q", command=root.destroy).pack(side=tk.RIGHT, padx=2)
@@ -216,84 +191,82 @@ bind_ru_shortcuts(out_box)
 
 
 def run_request():
-  p = in_box.get("1.0", tk.END).strip()
-  if not p:
-    return
-  in_box.delete("1.0", tk.END)
-  out_box.delete("1.0", tk.END)
-  out_box.insert(tk.END, "...")
+    p = in_box.get("1.0", tk.END).strip()
+    if not p:
+        return
+    in_box.delete("1.0", tk.END)
+    out_box.delete("1.0", tk.END)
+    out_box.insert(tk.END, "...")
 
-  m = mode_var.get()
-  is_code = m in ("py", "cpp")
-  if m == "py":
-    sys_p = CODE_PROMPT
-    user_text = f"Language: Python. Task: {p}"
-  elif m == "cpp":
-    sys_p = CODE_PROMPT
-    user_text = f"Language: C++. Task: {p}"
-  else:
-    sys_p = CHAT_PROMPT
-    user_text = p
-
-  history.append({"role": "user", "content": user_text})
-  messages = [{"role": "system", "content": sys_p}] + history[-10:]
-  payload = {
-      "model": MODEL,
-      "messages": messages,
-      "reasoning_effort": "medium",
-  }
-
-  with open("_req.json", "w", encoding="utf-8") as f:
-    json.dump(payload, f, ensure_ascii=False)
-
-  try:
-    si = subprocess.STARTUPINFO()
-    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    out = subprocess.check_output(
-        [
-            "curl",
-            "-s",
-            "-X",
-            "POST",
-            URL,
-            "-H",
-            "Content-Type: application/json",
-            "-H",
-            f"Authorization: Bearer {API_KEY}",
-            "-d",
-            "@_req.json",
-        ],
-        timeout=60,
-        startupinfo=si,
-    )
-    raw = out.decode("utf-8", errors="ignore").strip()
-    if not raw:
-      result = "err: empty"
-      history.pop()
+    m = mode_var.get()
+    is_code = m in ("py", "cpp")
+    if m == "py":
+        sys_p = CODE_PROMPT
+        user_text = f"Language: Python. Task: {p}"
+    elif m == "cpp":
+        sys_p = CODE_PROMPT
+        user_text = f"Language: C++. Task: {p}"
     else:
-      res = json.loads(raw)
-      if "error" in res:
-        result = f"err: {res['error']}"
-        history.pop()
-      else:
-        txt = res["choices"][0]["message"]["content"].strip()
-        result = clean_text(txt, is_code)
-        history.append({"role": "assistant", "content": result})
-  except Exception as e:
-    result = f"err: {e}"
-    history.pop()
-  finally:
-    if os.path.exists("_req.json"):
-      os.remove("_req.json")
+        sys_p = CHAT_PROMPT
+        user_text = p
 
-  root.after(
-      0, lambda: (out_box.delete("1.0", tk.END), out_box.insert(tk.END, result))
-  )
+    history.append({"role": "user", "content": user_text})
+    messages = [{"role": "system", "content": sys_p}] + history[-10:]
+    payload = {
+        "model": MODEL,
+        "messages": messages,
+        "reasoning_effort": "medium",
+    }
+
+    with open("_req.json", "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False)
+
+    try:
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        out = subprocess.check_output(
+            [
+                "curl",
+                "-s",
+                "-X",
+                "POST",
+                URL,
+                "-H",
+                "Content-Type: application/json",
+                "-H",
+                f"Authorization: Bearer {API_KEY}",
+                "-d",
+                "@_req.json",
+            ],
+            timeout=60,
+            startupinfo=si,
+        )
+        raw = out.decode("utf-8", errors="ignore").strip()
+        if not raw:
+            result = "err: empty"
+            history.pop()
+        else:
+            res = json.loads(raw)
+            if "error" in res:
+                result = f"err: {res['error']}"
+                history.pop()
+            else:
+                txt = res["choices"][0]["message"]["content"].strip()
+                result = clean_text(txt, is_code)
+                history.append({"role": "assistant", "content": result})
+    except Exception as e:
+        result = f"err: {e}"
+        history.pop()
+    finally:
+        if os.path.exists("_req.json"):
+            os.remove("_req.json")
+
+    root.after(0, lambda: (out_box.delete("1.0", tk.END), out_box.insert(tk.END, result)))
 
 
 def on_send(event=None):
-  threading.Thread(target=run_request, daemon=True).start()
-  return "break"
+    threading.Thread(target=run_request, daemon=True).start()
+    return "break"
 
 
 tk.Button(btn_frame, text="Run (Enter)", command=on_send).pack(fill=tk.X)
