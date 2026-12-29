@@ -25,7 +25,12 @@ CODE_PROMPT = (
     "In Python: NEVER use 'None', 'is None', 'map()', list comprehensions, lambda, f-strings, or try/except. "
     "Use simple integer flags (like f = 0 or f = 1) or read the first element before the loop instead of None. "
     "To read a list of ints in Python, use simple: s = input().split() and a normal 'for i in range(n):' loop. "
-    "In C++: use standard '#include <iostream>' (and <cstdio> if needed for formatted floats). "
+    "In C++: ALWAYS start every program with:\n"
+    "#include <iostream>\n"
+    "#include <iomanip>\n"
+    "using namespace std;\n\n"
+    "int main() {\n"
+    "Use plain 'cin' and 'cout' (NEVER 'std::cin' or 'std::cout'). "
     "Use ONLY basic types: 'int', 'double', 'bool', 'char', 'string'. "
     "ALWAYS write words 'and' and 'or' instead of '&&' and '||'. "
     "NEVER use '&&', '||', 'long long', 'unsigned long long', '#include <vector>', 'vector', 'push_back', 'reserve', "
@@ -140,12 +145,14 @@ def send_error():
         if cur:
             msg = (
                 f"Ошибка компилятора или теста: {cur}. Исправь код. "
-                "Используй and/or вместо &&/||, без long long и vector, только int/double/bool и обычный return 0;."
+                "Используй #include <iostream>, #include <iomanip>, using namespace std;, "
+                "and/or вместо &&/||, без std::, long long и vector, только int/double/bool и return 0;."
             )
         else:
             msg = (
                 "Ошибка или не проходит скрытый тест. Перепроверь крайние случаи "
-                "(отрицательные, нули, одинаковые, N=1) и исправь код: and/or вместо &&/||, без long long и vector."
+                "(отрицательные, нули, одинаковые, N=1) и исправь код: "
+                "using namespace std;, and/or вместо &&/||, без std::, long long и vector."
             )
     else:
         msg = "Ответ неверный. Перепроверь вычисления внимательно шаг за шагом и дай правильный ответ."
