@@ -7,7 +7,7 @@ K2 = "b3FYp4U6jlOY59BHSYulgfbL0g4H"
 API_KEY = K1 + K2
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL = "llama-3.3-70b-versatile"
+MODEL = "openai/gpt-oss-120b"
 
 CODE_PROMPT = (
     "Ты пишешь код для школьной контрольной за 8 класс. "
